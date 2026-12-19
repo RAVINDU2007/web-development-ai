@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeBuddy AI - ඔබේ Coding සහායකයා</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter, Noto Sans Sinhala & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Sinhala:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Marked.js for Markdown Parsing -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    
+    <!-- Highlight.js for Code Syntax Highlighting -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans Sinhala', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        ide: {
+                            bg: '#0b0f19',
+                            sidebar: '#0f172a',
+                            card: '#1e293b',
+                            border: '#334155',
+                            accent: '#10b981',
+                            cyan: '#06b6d4'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Scrollbar for IDE Feel */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b0f19;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+
+        /* Markdown Content Styling */
+        .prose-custom p {
+            margin-bottom: 0.75rem;
+            line-height: 1.65;
+        }
+        .prose-custom p:last-child {
+            margin-bottom: 0;
+        }
+        .prose-custom ul, .prose-custom ol {
+            margin-left: 1.25rem;
+            margin-bottom: 0.75rem;
+            list-style-type: disc;
+        }
+        .prose-custom ol {
+            list-style-type: decimal;
+        }
+        .prose-custom li {
+            margin-bottom: 0.35rem;
+        }
+        .prose-custom h1, .prose-custom h2, .prose-custom h3 {
+            font-weight: 600;
+            color: #f8fafc;
+            margin-top: 1rem;
+            margin-bottom: 0.5rem;
+        }
+        .prose-custom h3 {
+            font-size: 1.05rem;
+            color: #34d399;
+        }
+        .prose-custom code:not(pre code) {
+            background-color: rgba(15, 23, 42, 0.85);
+            color: #38bdf8;
+            padding: 0.15rem 0.4rem;
+            border-radius: 0.375rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85em;
+            border: 1px solid #334155;
+        }
+        .prose-custom pre {
+            margin: 0 !important;
+            border-radius: 0 0 0.75rem 0.75rem !important;
+            background: #0d1117 !important;
+            padding: 1rem !important;
+            overflow-x: auto;
+            font-size: 0.875rem;
+        }
+        .prose-custom blockquote {
+            border-left: 3px solid #10b981;
+            padding-left: 0.85rem;
+            color: #94a3b8;
+            font-style: italic;
+            margin: 0.75rem 0;
+        }
+
+        /* Typing indicator animation */
+        .typing-dot {
+            animation: typingBounce 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body class="bg-ide-bg text-slate-200 font-sans h-screen flex flex-col overflow-hidden selection:bg-emerald-500/30 selection:text-emerald-200">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-ide-sidebar/95 backdrop-blur-md border-b border-slate-800 px-4 py-3 flex items-center justify-between z-20 shrink-0">
+        <div class="flex items-center gap-3">
+            <!-- Mobile Menu Button -->
+            <button id="mobileMenuBtn" class="lg:hidden p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors" aria-label="Toggle Menu">
+                <i class="fa-solid fa-bars text-lg"></i>
+            </button>
+
+            <!-- Brand Logo -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-emerald-500/20 text-slate-950 font-bold text-lg">
+                    <i class="fa-solid fa-terminal"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-bold text-base sm:text-lg tracking-tight text-white">CodeBuddy <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400">AI</span></h1>
+                        <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                            සිංහල + EN
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 hidden sm:block">ඔබේ Coding සහායකයා • Senior AI Dev Tutor</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Header Right Controls -->
+        <div class="flex items-center gap-2 sm:gap-3">
+            <!-- Language Target Selector -->
+            <div class="relative flex items-center">
+                <i class="fa-solid fa-code text-cyan-400 text-xs absolute left-3 pointer-events-none"></i>
+                <select id="languageSelect" title="Target Language" class="bg-slate-900 border border-slate-700 hover:border-slate-600 text-slate-200 text-xs sm:text-sm rounded-xl pl-8 pr-7 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all appearance-none cursor-pointer">
+                    <option value="Auto-detect">Auto Language</option>
+                    <option value="Python">Python</option>
+                    <option value="JavaScript">JavaScript</option>
+                    <option value="HTML/CSS/JS">HTML / CSS / JS</option>
+                    <option value="React">React (JSX)</option>
+                    <option value="Java">Java</option>
+                    <option value="C++">C++</option>
+                    <option value="PHP">PHP</option>
+                    <option value="SQL">SQL</option>
+                </select>
+                <i class="fa-solid fa-chevron-down text-slate-400 text-[10px] absolute right-2.5 pointer-events-none"></i>
+            </div>
+
+            <!-- Live Sandbox Button -->
+            <button id="openSandboxBtn" class="flex items-center gap-2 px-3 py-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 text-xs sm:text-sm font-medium transition-all" title="Open Live HTML/JS Runner">
+                <i class="fa-solid fa-play text-xs"></i>
+                <span class="hidden md:inline">Live Preview</span>
+            </button>
+
+            <!-- New Chat / Clear Button -->
+            <button id="clearChatBtn" class="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 border border-slate-700 hover:border-rose-500/30 text-xs sm:text-sm font-medium transition-all" title="Clear Chat & Start Fresh">
+                <i class="fa-solid fa-rotate-right text-xs"></i>
+                <span class="hidden sm:inline">New Chat</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <div class="flex-1 flex overflow-hidden relative">
+
+        <!-- Sidebar Backdrop (Mobile) -->
+        <div id="sidebarBackdrop" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-20 hidden lg:hidden"></div>
+
+        <!-- Left Sidebar (Quick Templates & Session History) -->
+        <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 w-72 bg-ide-sidebar border-r border-slate-800 flex flex-col z-30 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shrink-0">
+            
+            <!-- Sidebar Header -->
+            <div class="p-4 border-b border-slate-800/80 flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                    <i class="fa-solid fa-bolt text-amber-400"></i> Quick Starters
+                </span>
+                <button id="closeSidebarBtn" class="lg:hidden text-slate-400 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Starter Prompts List -->
+            <div class="p-3 space-y-2 overflow-y-auto flex-1">
+                <p class="text-[11px] text-slate-400 px-2 pb-1">Click a prompt to test (සිංහල / Singlish / EN):</p>
+                
+                <button class="starter-prompt-btn w-full text-left p-3 rounded-xl bg-slate-900/70 hover:bg-slate-800 border border-slate-800 hover:border-emerald-500/40 transition-all group" data-lang="Python" data-mode="Generate Code" data-prompt="Python walin simple calculator ekak hadanna. Sinhala saha English comments ekka pahadili karanna.">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-semibold text-emerald-400 group-hover:text-emerald-300">🐍 Python Calculator</span>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">Singlish</span>
+                    </div>
+                    <p class="text-xs text-slate-400 line-clamp-2">Python walin simple calculator ekak hadanna comments ekka.</p>
+                </button>
+
+                <button class="starter-prompt-btn w-full text-left p-3 rounded-xl bg-slate-900/70 hover:bg-slate-800 border border-slate-800 hover:border-cyan-500/40 transition-all group" data-lang="HTML/CSS/JS" data-mode="Generate Code" data-prompt="Create a modern, interactive Todo List app in a single HTML file using Tailwind CSS and JavaScript with local storage support.">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-semibold text-cyan-400 group-hover:text-cyan-300">🌐 Interactive Todo App</span>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-300">Live Preview</span>
+                    </div>
+                    <p class="text-xs text-slate-400 line-clamp-2">Build a complete HTML/JS Todo app you can run immediately.</p>
+                </button>
+
+                <button class="starter-prompt-btn w-full text-left p-3 rounded-xl bg-slate-900/70 hover:bg-slate-800 border border-slate-800 hover:border-amber-500/40 transition-all group" data-lang="JavaScript" data-mode="Debug & Fix" data-prompt="මේ JavaScript code එකේ error එක මොකක්ද කියලා හදලා දෙන්න:&#10;const numbers = [1, 2, 3, 4];&#10;const doubled = numbers.map(num => { num * 2 });&#10;console.log(doubled);">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-semibold text-amber-400 group-hover:text-amber-300">🐞 JS Bug Fix</span>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">සිංහල</span>
+                    </div>
+                    <p class="text-xs text-slate-400 line-clamp-2">මේ JavaScript code එකේ error එක හදලා පැහැදිලි කරන්න.</p>
+                </button>
+
+                <button class="starter-prompt-btn w-full text-left p-3 rounded-xl bg-slate-900/70 hover:bg-slate-800 border border-slate-800 hover:border-purple-500/40 transition-all group" data-lang="SQL" data-mode="Explain Code" data-prompt="SQL INNER JOIN saha LEFT JOIN athara wenasa saralawa udaharana ekka kiyala denna.">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-semibold text-purple-400 group-hover:text-purple-300">🗄️ SQL Joins Explained</span>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">Tutorial</span>
+                    </div>
+                    <p class="text-xs text-slate-400 line-clamp-2">INNER JOIN saha LEFT JOIN athara wenasa saralawa kiyala denna.</p>
+                </button>
+
+                <!-- Session History Section -->
+                <div class="pt-4 mt-4 border-t border-slate-800/80">
+                    <div class="flex items-center justify-between px-2 mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                            <i class="fa-solid fa-clock-rotate-left text-slate-500"></i> Recent Prompts
+                        </span>
+                        <span id="historyCount" class="text-[10px] bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded-full">0</span>
+                    </div>
+                    <div id="sessionHistoryList" class="space-y-1.5">
+                        <p class="text-xs text-slate-500 px-2 italic">No prompts sent yet in this session.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar Footer -->
+            <div class="p-3 border-t border-slate-800/80 bg-slate-950/40">
+                <div class="flex items-center gap-2.5 text-xs text-slate-400">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span>Powered by Gemini 3 Flash</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Center Chat Workspace -->
+        <main class="flex-1 flex flex-col min-w-0 bg-ide-bg relative">
+            
+            <!-- Chat Messages Feed -->
+            <div id="chatContainer" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 scroll-smooth">
+                
+                <!-- Welcome Hero Card -->
+                <div id="welcomeBanner" class="max-w-3xl mx-auto bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800/90 border border-slate-800 rounded-2xl p-5 sm:p-7 shadow-xl">
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 mb-4">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-2xl shrink-0">
+                            <i class="fa-solid fa-robot"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-lg sm:text-xl font-bold text-white">ආයුබෝවන්! Welcome to CodeBuddy AI 👋</h2>
+                            <p class="text-xs sm:text-sm text-slate-400 mt-0.5">ඔබේ Coding ප්‍රශ්න ඕනෑම භාෂාවකින් (සිංහල, Singlish, හෝ English) අසන්න!</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
+                        <div class="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80">
+                            <div class="text-emerald-400 text-xs font-semibold mb-1"><i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i>Code Generation</div>
+                            <p class="text-xs text-slate-400">Clean, commented code in Python, JS, React, Java, C++, PHP & more.</p>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80">
+                            <div class="text-cyan-400 text-xs font-semibold mb-1"><i class="fa-solid fa-play mr-1.5"></i>Instant HTML Preview</div>
+                            <p class="text-xs text-slate-400">Run generated HTML/CSS/JS web apps right inside the built-in sandbox.</p>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80">
+                            <div class="text-amber-400 text-xs font-semibold mb-1"><i class="fa-solid fa-language mr-1.5"></i>Trilingual Tutor</div>
+                            <p class="text-xs text-slate-400">Understands Sinhala Unicode, Singlish & English effortlessly.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dynamic Messages Will Be Appended Here -->
+                <div id="messagesList" class="max-w-3xl mx-auto space-y-6 pb-4"></div>
+
+            </div>
+
+            <!-- Bottom Input & Mode Controls Area -->
+            <div class="border-t border-slate-800/90 bg-ide-sidebar/95 backdrop-blur-md p-3 sm:p-4 shrink-0">
+                <div class="max-w-3xl mx-auto space-y-2.5">
+                    
+                    <!-- Mode Selector Chips -->
+                    <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+                        <span class="text-[11px] font-medium text-slate-400 shrink-0 mr-1">Mode:</span>
+                        
+                        <button type="button" class="mode-chip active flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition-all shrink-0 cursor-pointer" data-mode="Generate Code">
+                            <i class="fa-solid fa-code"></i>
+                            <span>Generate Code</span>
+                            <span class="text-[10px] opacity-75 hidden sm:inline">(කෝඩ් ලියන්න)</span>
+                        </button>
+
+                        <button type="button" class="mode-chip flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800/80 text-slate-300 hover:bg-slate-800 border border-slate-700 transition-all shrink-0 cursor-pointer" data-mode="Debug & Fix">
+                            <i class="fa-solid fa-bug"></i>
+                            <span>Debug & Fix</span>
+                            <span class="text-[10px] opacity-75 hidden sm:inline">(දෝෂ නිවැරදි කරන්න)</span>
+                        </button>
+
+                        <button type="button" class="mode-chip flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800/80 text-slate-300 hover:bg-slate-800 border border-slate-700 transition-all shrink-0 cursor-pointer" data-mode="Explain Code">
+                            <i class="fa-solid fa-book-open"></i>
+                            <span>Explain Code</span>
+                            <span class="text-[10px] opacity-75 hidden sm:inline">(පැහැදිලි කරන්න)</span>
+                        </button>
+
+                        <button type="button" class="mode-chip flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800/80 text-slate-300 hover:bg-slate-800 border border-slate-700 transition-all shrink-0 cursor-pointer" data-mode="Optimize">
+                            <i class="fa-solid fa-gauge-high"></i>
+                            <span>Optimize</span>
+                            <span class="text-[10px] opacity-75 hidden sm:inline">(වේගවත් කරන්න)</span>
+                        </button>
+                    </div>
+
+                    <!-- Prompt Input Box -->
+                    <form id="chatForm" class="relative flex items-end gap-2 bg-slate-900 border border-slate-700 focus-within:border-emerald-500/70 focus-within:ring-2 focus-within:ring-emerald-500/20 rounded-2xl p-2 transition-all shadow-lg">
+                        <textarea 
+                            id="promptInput" 
+                            rows="1" 
+                            placeholder="Ask anything... (උදා: Python walin game ekak hadanna / Paste your code here)" 
+                            class="w-full bg-transparent text-slate-100 placeholder-slate-500 text-sm px-3 py-2 focus:outline-none resize-none max-h-40 font-sans leading-relaxed"
+                        ></textarea>
+                        
+                        <button 
+                            type="submit" 
+                            id="sendBtn"
+                            class="p-3 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-semibold shadow-md shadow-emerald-500/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed shrink-0 flex items-center justify-center"
+                            title="Send Prompt (Enter)"
+                        >
+                            <i class="fa-solid fa-paper-plane text-sm"></i>
+                        </button>
+                    </form>
+
+                    <div class="flex items-center justify-between text-[11px] text-slate-500 px-1">
+                        <span>Press <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-400 font-mono">Enter</kbd> to send, <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-400 font-mono">Shift + Enter</kbd> for new line</span>
+                        <span id="activeModeIndicator" class="text-emerald-400/90 font-medium">Mode: Generate Code</span>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Live HTML/JS Preview Sandbox Modal -->
+    <div id="previewModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-6">
+        <div class="bg-ide-sidebar border border-slate-700 rounded-2xl w-full max-w-5xl h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+            
+            <!-- Modal Header -->
+            <div class="px-4 py-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="flex gap-1.5">
+                        <span class="w-3 h-3 rounded-full bg-rose-500"></span>
+                        <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+                        <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+                    </div>
+                    <h3 class="text-sm font-semibold text-white ml-2 flex items-center gap-2">
+                        <i class="fa-solid fa-play text-cyan-400 text-xs"></i>
+                        Live HTML / CSS / JS Sandbox Preview
+                    </h3>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button id="toggleCodeEditBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 transition-colors">
+                        <i class="fa-solid fa-code mr-1"></i> Toggle Source
+                    </button>
+                    <button id="runSandboxCodeBtn" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-xs font-semibold text-slate-950 transition-colors">
+                        <i class="fa-solid fa-rotate-right mr-1"></i> Run Code
+                    </button>
+                    <button id="closePreviewBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors ml-1" title="Close Preview">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Modal Body: Split / Toggle Code Editor & Iframe -->
+            <div class="flex-1 flex flex-col md:flex-row overflow-hidden">
+                <!-- Editable Code Pane -->
+                <div id="sandboxEditorPane" class="w-full md:w-1/2 h-1/2 md:h-full border-b md:border-b-0 md:border-r border-slate-800 flex flex-col bg-[#0d1117]">
+                    <div class="px-3 py-1.5 bg-slate-900/70 border-b border-slate-800 text-[11px] font-mono text-slate-400 flex justify-between">
+                        <span>index.html (Editable)</span>
+                        <span>HTML + Tailwind + JS</span>
+                    </div>
+                    <textarea id="sandboxCodeTextarea" class="flex-1 w-full bg-transparent text-slate-200 font-mono text-xs sm:text-sm p-4 focus:outline-none resize-none leading-relaxed" spellcheck="false"></textarea>
+                </div>
+
+                <!-- Rendered Iframe Output Pane -->
+                <div id="sandboxOutputPane" class="w-full md:w-1/2 h-1/2 md:h-full flex flex-col bg-white">
+                    <div class="px-3 py-1.5 bg-slate-100 border-b border-slate-200 text-[11px] font-mono text-slate-600 flex justify-between items-center">
+                        <span><i class="fa-solid fa-globe text-emerald-600 mr-1"></i> Browser Output</span>
+                        <span class="text-[10px] text-slate-400">Sandboxed Environment</span>
+                    </div>
+                    <iframe id="sandboxIframe" class="w-full flex-1 border-0 bg-white" sandbox="allow-scripts allow-modals allow-forms"></iframe>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toastNotification" class="fixed bottom-20 right-5 bg-slate-800 border border-emerald-500/40 text-white px-4 py-2.5 rounded-xl shadow-xl text-xs font-medium flex items-center gap-2 transform translate-y-10 opacity-0 pointer-events-none transition-all duration-300 z-50">
+        <i class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toastMessage">Action completed!</span>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. STATE & CONFIGURATION
+        // ==========================================
+        const apiKey = ""; // Canvas runtime automatically injects API key
+        const GEMINI_MODEL = "gemini-3-flash-preview";
+
+        let currentMode = "Generate Code";
+        let isGenerating = false;
+        let conversationHistory = []; // Stores { role: 'user' | 'model', parts: [{ text: '...' }] }
+        let promptHistoryList = [];
+
+        // Default HTML boilerplate for Live Sandbox
+        const defaultSandboxCode = `<!DOCTYPE html>
+<html>
+<head>
+  <script src="https://cdn.tailwindcss.com"><\/script>
+</head>
+<body class="bg-slate-900 text-white flex items-center justify-center min-h-screen font-sans">
+  <div class="p-8 bg-slate-800 rounded-2xl shadow-xl text-center border border-slate-700 max-w-sm">
+    <h1 class="text-2xl font-bold text-emerald-400 mb-2">Hello from CodeBuddy! 🚀</h1>
+    <p class="text-slate-300 text-sm mb-4">Ask the AI to generate an HTML/JS app, then click <b>Run / Preview</b> on any HTML code block!</p>
+    <button onclick="document.getElementById('count').innerText = Number(document.getElementById('count').innerText) + 1" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold rounded-xl transition">
+      Clicked: <span id="count">0</span> times
+    </button>
+  </div>
+</body>
+</html>`;
+
+        // System instruction configuring CodeBuddy AI persona
+        const SYSTEM_INSTRUCTION = `You are "CodeBuddy AI", an expert Senior Software Engineer and friendly, encouraging coding mentor.
+- You fluently understand and respond in English, Sinhala (සිංහල), and Singlish (Sinhala written in English letters).
+- Match the user's preferred language style! If the user asks in Sinhala or Singlish, explain concepts clearly in friendly Sinhala/Singlish while keeping technical programming terms (like variables, loops, functions, arrays, API, DOM) in clear English so they learn industry standards. If they ask in English, respond in crisp, clear English.
+- Always write clean, modern, production-ready, and well-commented code.
+- Format all code inside proper Markdown fenced code blocks with the exact language identifier (e.g., \`\`\`python, \`\`\`javascript, \`\`\`html, \`\`\`jsx, \`\`\`cpp, \`\`\`java, \`\`\`sql).
+- When generating web examples (HTML/CSS/JS), prefer providing a complete, self-contained single HTML file (using Tailwind CSS CDN if helpful) so the user can immediately test it in the built-in Live Preview runner.
+- Keep explanations structured, concise, and easy to follow with bullet points.`;
+
+        // ==========================================
+        // 2. DOM ELEMENTS
+        // ==========================================
+        const chatContainer = document.getElementById('chatContainer');
+        const messagesList = document.getElementById('messagesList');
+        const welcomeBanner = document.getElementById('welcomeBanner');
+        const chatForm = document.getElementById('chatForm');
+        const promptInput = document.getElementById('promptInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const languageSelect = document.getElementById('languageSelect');
+        const modeChips = document.querySelectorAll('.mode-chip');
+        const activeModeIndicator = document.getElementById('activeModeIndicator');
+        const clearChatBtn = document.getElementById('clearChatBtn');
+        const sessionHistoryList = document.getElementById('sessionHistoryList');
+        const historyCount = document.getElementById('historyCount');
+
+        // Mobile Sidebar Elements
+        const sidebar = document.getElementById('sidebar');
+        const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const closeSidebarBtn = document.getElementById('closeSidebarBtn');
+
+        // Sandbox Preview Elements
+        const previewModal = document.getElementById('previewModal');
+        const openSandboxBtn = document.getElementById('openSandboxBtn');
+        const closePreviewBtn = document.getElementById('closePreviewBtn');
+        const sandboxCodeTextarea = document.getElementById('sandboxCodeTextarea');
+        const sandboxIframe = document.getElementById('sandboxIframe');
+        const runSandboxCodeBtn = document.getElementById('runSandboxCodeBtn');
+        const toggleCodeEditBtn = document.getElementById('toggleCodeEditBtn');
+        const sandboxEditorPane = document.getElementById('sandboxEditorPane');
+        const sandboxOutputPane = document.getElementById('sandboxOutputPane');
+
+        // ==========================================
+        // 3. MARKED & HIGHLIGHT.JS CONFIGURATION
+        // ==========================================
+        marked.setOptions({
+            breaks: true,
+            gfm: true,
+            highlight: function(code, lang) {
+                if (lang && hljs.getLanguage(lang)) {
+                    try {
+                        return hljs.highlight(code, { language: lang }).value;
+                    } catch (e) {}
+                }
+                return hljs.highlightAuto(code).value;
+            }
+        });
+
+        // ==========================================
+        // 4. UI INTERACTION HANDLERS
+        // ==========================================
+
+        // Show Toast Feedback
+        function showToast(message) {
+            const toast = document.getElementById('toastNotification');
+            const toastMsg = document.getElementById('toastMessage');
+            toastMsg.textContent = message;
+            toast.classList.remove('translate-y-10', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-10', 'opacity-0');
+            }, 2500);
+        }
+
+        // Auto-resize textarea
+        promptInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 160) + 'px';
+        });
+
+        // Enter to submit, Shift+Enter for newline
+        promptInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                chatForm.dispatchEvent(new Event('submit'));
+            }
+        });
+
+        // Mode Chip Selection
+        modeChips.forEach(chip => {
+            chip.addEventListener('click', () => {
+                modeChips.forEach(c => {
+                    c.classList.remove('active', 'bg-emerald-500/20', 'text-emerald-300', 'border-emerald-500/40');
+                    c.classList.add('bg-slate-800/80', 'text-slate-300', 'border-slate-700');
+                });
+                chip.classList.add('active', 'bg-emerald-500/20', 'text-emerald-300', 'border-emerald-500/40');
+                chip.classList.remove('bg-slate-800/80', 'text-slate-300', 'border-slate-700');
+                
+                currentMode = chip.dataset.mode;
+                activeModeIndicator.textContent = `Mode: ${currentMode}`;
+            });
+        });
+
+        // Starter Prompt Buttons
+        document.querySelectorAll('.starter-prompt-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const promptText = btn.dataset.prompt;
+                const lang = btn.dataset.lang;
+                const mode = btn.dataset.mode;
+
+                if (lang) languageSelect.value = lang;
+                if (mode) {
+                    const targetChip = Array.from(modeChips).find(c => c.dataset.mode === mode);
+                    if (targetChip) targetChip.click();
+                }
+
+                promptInput.value = promptText;
+                promptInput.dispatchEvent(new Event('input'));
+                closeMobileSidebar();
+                promptInput.focus();
+            });
+        });
+
+        // Mobile Sidebar Toggles
+        function openMobileSidebar() {
+            sidebar.classList.remove('-translate-x-full');
+            sidebarBackdrop.classList.remove('hidden');
+        }
+        function closeMobileSidebar() {
+            sidebar.classList.add('-translate-x-full');
+            sidebarBackdrop.classList.add('hidden');
+        }
+        mobileMenuBtn.addEventListener('click', openMobileSidebar);
+        closeSidebarBtn.addEventListener('click', closeMobileSidebar);
+        sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+
+        // Clear Chat / New Session
+        clearChatBtn.addEventListener('click', () => {
+            conversationHistory = [];
+            messagesList.innerHTML = '';
+            welcomeBanner.classList.remove('hidden');
+            promptInput.value = '';
+            promptInput.style.height = 'auto';
+            showToast('Started a fresh coding session!');
+        });
+
+        // ==========================================
+        // 5. LIVE HTML/JS SANDBOX LOGIC
+        // ==========================================
+        function openSandboxWithCode(code) {
+            sandboxCodeTextarea.value = code || defaultSandboxCode;
+            previewModal.classList.remove('hidden');
+            executeSandboxCode();
+        }
+
+        function executeSandboxCode() {
+            const code = sandboxCodeTextarea.value;
+            sandboxIframe.srcdoc = code;
+        }
+
+        openSandboxBtn.addEventListener('click', () => {
+            openSandboxWithCode(sandboxCodeTextarea.value || defaultSandboxCode);
+        });
+
+        closePreviewBtn.addEventListener('click', () => {
+            previewModal.classList.add('hidden');
+        });
+
+        runSandboxCodeBtn.addEventListener('click', () => {
+            executeSandboxCode();
+            showToast('Preview updated!');
+        });
+
+        let isEditorVisible = true;
+        toggleCodeEditBtn.addEventListener('click', () => {
+            isEditorVisible = !isEditorVisible;
+            if (isEditorVisible) {
+                sandboxEditorPane.classList.remove('hidden');
+                sandboxOutputPane.classList.remove('md:w-full', 'h-full');
+                sandboxOutputPane.classList.add('md:w-1/2', 'h-1/2', 'md:h-full');
+            } else {
+                sandboxEditorPane.classList.add('hidden');
+                sandboxOutputPane.classList.remove('md:w-1/2', 'h-1/2');
+                sandboxOutputPane.classList.add('md:w-full', 'h-full');
+            }
+        });
+
+        // ==========================================
+        // 6. MESSAGE RENDERING & CODE BLOCK ENHANCEMENT
+        // ==========================================
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function appendUserMessage(text, mode, lang) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'flex justify-end animate-fadeIn';
+            msgDiv.innerHTML = `
+                <div class="max-w-[88%] sm:max-w-[80%] bg-slate-800/90 border border-slate-700 rounded-2xl rounded-tr-sm px-4 py-3 shadow-md">
+                    <div class="flex items-center gap-2 mb-1.5 text-[11px] text-slate-400">
+                        <span class="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 font-medium">${escapeHtml(mode)}</span>
+                        <span>•</span>
+                        <span class="font-mono text-cyan-400">${escapeHtml(lang)}</span>
+                    </div>
+                    <div class="text-sm text-slate-100 whitespace-pre-wrap leading-relaxed">${escapeHtml(text)}</div>
+                </div>
+            `;
+            messagesList.appendChild(msgDiv);
+            scrollToBottom();
+        }
+
+        function appendTypingIndicator() {
+            const loaderDiv = document.createElement('div');
+            loaderDiv.id = 'aiTypingIndicator';
+            loaderDiv.className = 'flex items-start gap-3';
+            loaderDiv.innerHTML = `
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-500 flex items-center justify-center text-slate-950 font-bold text-xs shrink-0 mt-1">
+                    <i class="fa-solid fa-terminal"></i>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl rounded-tl-sm px-4 py-3.5 flex items-center gap-2">
+                    <span class="text-xs text-slate-400 mr-1">CodeBuddy is thinking</span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 typing-dot"></span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 typing-dot"></span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 typing-dot"></span>
+                </div>
+            `;
+            messagesList.appendChild(loaderDiv);
+            scrollToBottom();
+        }
+
+        function removeTypingIndicator() {
+            const loader = document.getElementById('aiTypingIndicator');
+            if (loader) loader.remove();
+        }
+
+        function appendAIMessage(markdownText) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'flex items-start gap-3';
+
+            // Parse markdown safely
+            const parsedHtml = marked.parse(markdownText);
+
+            msgDiv.innerHTML = `
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-500 flex items-center justify-center text-slate-950 font-bold text-xs shrink-0 mt-1 shadow-md shadow-emerald-500/15">
+                    <i class="fa-solid fa-terminal"></i>
+                </div>
+                <div class="flex-1 min-w-0 bg-slate-900/90 border border-slate-800 rounded-2xl rounded-tl-sm p-4 sm:p-5 shadow-lg">
+                    <div class="prose-custom text-sm text-slate-200 overflow-hidden">
+                        ${parsedHtml}
+                    </div>
+                </div>
+            `;
+
+            messagesList.appendChild(msgDiv);
+
+            // Enhance every <pre><code> block with Header Bar, Copy Button, and Live Preview button (if HTML/JS)
+            const preBlocks = msgDiv.querySelectorAll('pre');
+            preBlocks.forEach((pre) => {
+                const codeEl = pre.querySelector('code');
+                if (!codeEl) return;
+
+                // Apply highlight.js
+                hljs.highlightElement(codeEl);
+
+                const rawCode = codeEl.innerText;
+                // Detect language from class (e.g., language-python)
+                let detectedLang = 'code';
+                codeEl.classList.forEach(cls => {
+                    if (cls.startsWith('language-')) {
+                        detectedLang = cls.replace('language-', '');
+                    }
+                });
+
+                // Check if runnable in browser sandbox
+                const isWebCode = ['html', 'xml', 'htm'].includes(detectedLang.toLowerCase()) || 
+                                  (rawCode.includes('<html') || rawCode.includes('<!DOCTYPE html') || (rawCode.includes('<div') && rawCode.includes('<script')));
+
+                // Create wrapper container
+                const wrapper = document.createElement('div');
+                wrapper.className = 'my-3.5 rounded-xl border border-slate-700/90 overflow-hidden shadow-md bg-[#0d1117]';
+
+                // Create code block header
+                const header = document.createElement('div');
+                header.className = 'bg-slate-800/90 px-3.5 py-2 border-b border-slate-700/80 flex items-center justify-between text-xs';
+
+                header.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400/80"></span>
+                        <span class="font-mono font-semibold text-slate-300 uppercase text-[11px]">${escapeHtml(detectedLang)}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        ${isWebCode ? `
+                        <button type="button" class="run-preview-btn flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 font-medium transition-all cursor-pointer">
+                            <i class="fa-solid fa-play text-[10px]"></i>
+                            <span>Run / Preview</span>
+                        </button>` : ''}
+                        <button type="button" class="copy-code-btn flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-700/80 hover:bg-slate-600 text-slate-200 font-medium transition-all cursor-pointer">
+                            <i class="fa-regular fa-copy"></i>
+                            <span>Copy Code</span>
+                        </button>
+                    </div>
+                `;
+
+                // Insert wrapper into DOM
+                pre.parentNode.insertBefore(wrapper, pre);
+                wrapper.appendChild(header);
+                wrapper.appendChild(pre);
+
+                // Copy Code Event (using document.execCommand('copy') for iframe compatibility)
+                const copyBtn = header.querySelector('.copy-code-btn');
+                copyBtn.addEventListener('click', () => {
+                    const tempTextarea = document.createElement('textarea');
+                    tempTextarea.value = rawCode;
+                    tempTextarea.style.position = 'fixed';
+                    tempTextarea.style.opacity = '0';
+                    document.body.appendChild(tempTextarea);
+                    tempTextarea.select();
+                    try {
+                        document.execCommand('copy');
+                        copyBtn.innerHTML = `<i class="fa-solid fa-check text-emerald-400"></i><span class="text-emerald-300">Copied!</span>`;
+                        showToast('Code copied to clipboard!');
+                    } catch (err) {
+                        showToast('Failed to copy code.');
+                    }
+                    document.body.removeChild(tempTextarea);
+
+                    setTimeout(() => {
+                        copyBtn.innerHTML = `<i class="fa-regular fa-copy"></i><span>Copy Code</span>`;
+                    }, 2000);
+                });
+
+                // Run / Preview Event
+                if (isWebCode) {
+                    const runBtn = header.querySelector('.run-preview-btn');
+                    runBtn.addEventListener('click', () => {
+                        openSandboxWithCode(rawCode);
+                    });
+                }
+            });
+
+            scrollToBottom();
+        }
+
+        function updateSessionHistorySidebar(promptText) {
+            promptHistoryList.unshift(promptText);
+            if (promptHistoryList.length > 15) promptHistoryList.pop();
+            
+            historyCount.textContent = promptHistoryList.length;
+            sessionHistoryList.innerHTML = '';
+
+            promptHistoryList.forEach((item) => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full text-left px-2.5 py-2 rounded-lg text-xs text-slate-300 hover:bg-slate-800/80 hover:text-emerald-300 truncate transition-colors flex items-center gap-2';
+                btn.innerHTML = `<i class="fa-regular fa-message text-slate-500 text-[10px] shrink-0"></i><span class="truncate">${escapeHtml(item)}</span>`;
+                btn.title = item;
+                btn.addEventListener('click', () => {
+                    promptInput.value = item;
+                    promptInput.dispatchEvent(new Event('input'));
+                    closeMobileSidebar();
+                    promptInput.focus();
+                });
+                sessionHistoryList.appendChild(btn);
+            });
+        }
+
+        function scrollToBottom() {
+            chatContainer.scrollTo({
+                top: chatContainer.scrollHeight,
+                behavior: 'smooth'
+            });
+        }
+
+        // ==========================================
+        // 7. GEMINI API INTEGRATION WITH EXPONENTIAL BACKOFF
+        // ==========================================
+        async function fetchGeminiResponse(userMessagePayload) {
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
+
+            // Add user message to conversation history
+            conversationHistory.push({
+                role: "user",
+                parts: [{ text: userMessagePayload }]
+            });
+
+            const payload = {
+                contents: conversationHistory,
+                systemInstruction: {
+                    parts: [{ text: SYSTEM_INSTRUCTION }]
+                },
+                generationConfig: {
+                    temperature: 0.4,
+                    maxOutputTokens: 8192
+                }
+            };
+
+            const maxRetries = 5;
+            let delay = 1000;
+
+            for (let attempt = 0; attempt < maxRetries; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        if (response.status === 429 || response.status >= 500) {
+                            throw new Error(`HTTP ${response.status}`);
+                        }
+                        const errData = await response.json().catch(() => ({}));
+                        throw new Error(errData.error?.message || `API Error (${response.status})`);
+                    }
+
+                    const result = await response.json();
+                    const aiText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                    if (!aiText) {
+                        throw new Error("Empty response received from AI.");
+                    }
+
+                    // Save model turn to history
+                    conversationHistory.push({
+                        role: "model",
+                        parts: [{ text: aiText }]
+                    });
+
+                    return aiText;
+
+                } catch (error) {
+                    if (attempt === maxRetries - 1) {
+                        // Remove failed user turn so conversation stays consistent
+                        conversationHistory.pop();
+                        throw error;
+                    }
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        // ==========================================
+        // 8. FORM SUBMISSION HANDLER
+        // ==========================================
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (isGenerating) return;
+
+            const rawPrompt = promptInput.value.trim();
+            if (!rawPrompt) return;
+
+            const selectedLang = languageSelect.value;
+            const selectedMode = currentMode;
+
+            // Hide welcome banner on first message
+            welcomeBanner.classList.add('hidden');
+
+            // Render user message & update history
+            appendUserMessage(rawPrompt, selectedMode, selectedLang);
+            updateSessionHistorySidebar(rawPrompt);
+
+            // Reset input box
+            promptInput.value = '';
+            promptInput.style.height = 'auto';
+
+            // Lock UI during generation
+            isGenerating = true;
+            sendBtn.disabled = true;
+            appendTypingIndicator();
+
+            // Construct contextual prompt for Gemini
+            const contextualPrompt = `[Task Mode: ${selectedMode}] [Target Language: ${selectedLang}]\n\nUser Request:\n${rawPrompt}`;
+
+            try {
+                const replyMarkdown = await fetchGeminiResponse(contextualPrompt);
+                removeTypingIndicator();
+                appendAIMessage(replyMarkdown);
+            } catch (err) {
+                removeTypingIndicator();
+                appendAIMessage(`### ⚠️ Connection Issue\nSorry! I couldn't process that request right now. Please try again in a moment.\n\n**Details:** \`${err.message}\``);
+            } finally {
+                isGenerating = false;
+                sendBtn.disabled = false;
+                promptInput.focus();
+            }
+        });
+
+        // Initialize Sandbox with default code on load
+        window.addEventListener('DOMContentLoaded', () => {
+            sandboxCodeTextarea.value = defaultSandboxCode;
+        });
+    </script>
+</body>
+</html>
